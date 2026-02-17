@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h2>Manage users</h2>
+  <p>Only superusers can block or unblock users.</p>
+  <table class="user-table" style="text-align: left; width: 100%;">
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.email }}</td>
+          <td>{% if u.is_active %}<strong>Active</strong>{% else %}<strong class="blocked">Blocked</strong>{% endif %}</td>
+          <td>
+            {% if u.id != current_user.id %}
+              <form method="post" action="{% url 'chat:toggle_block' u.id %}">
+                {% csrf_token %}
+                <button type="submit">{% if u.is_active %}Block{% else %}Unblock{% endif %}</button>
+              </form>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
