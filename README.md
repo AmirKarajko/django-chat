@@ -4,7 +4,7 @@ Chat with user registration and login.
 
 Features:
 - Registration and login (Django auth)
-- Single public chat room
+- Public and private chat room
 - Messages stored in SQLite (Django ORM)
 - Client uses short polling (AJAX)
 
