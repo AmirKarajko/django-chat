@@ -1,19 +1,44 @@
 {% extends 'base.html' %}
 
 {% block content %}
-  <h2>Public chat room</h2>
-
-  <div id="messages" class="messages">
-    {% for m in messages %}
-      <div class="message"><strong>{{ m.user.username }}</strong>: {{ m.content }} <span class="ts">{{ m.timestamp }}</span></div>
-    {% empty %}
-      <div>No messages yet.</div>
-    {% endfor %}
+  <div class="chat-header">
+    <h2 id="chat-title">Chat</h2>
+    <div class="tabs">
+      <button id="tab-public" class="tab active">Public</button>
+      <button id="tab-private" class="tab">Private</button>
+    </div>
   </div>
 
-  <form id="send-form">
-    {% csrf_token %}
-    <textarea id="content" name="content" rows="3" placeholder="Write a message..."></textarea>
-    <button type="submit">Send</button>
-  </form>
-{% endblock %}
+  <div class="chat-grid">
+    <aside class="sidebar" id="user-list">
+      <h3>Users</h3>
+      <div id="users">
+        {% for u in users %}
+          <div class="user-item" data-user-id="{{ u.id }}" data-username="{{ u.username }}">
+            <strong>{{ u.username }}</strong>
+            {% if not u.is_active %}<span class="blocked"> (blocked)</span>{% endif %}
+          </div>
+        {% empty %}
+          <div class="muted">No other users.</div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <section class="chat-panel">
+      <div id="messages" class="messages">
+        {% for m in messages %}
+          <div class="message"><strong>{{ m.user.username }}</strong>: {{ m.content }} <span class="ts">{{ m.timestamp }}</span></div>
+        {% empty %}
+          <div>No messages yet.</div>
+        {% endfor %}
+      </div>
+
+      <form id="send-form">
+        {% csrf_token %}
+        <input type="hidden" id="recipient_id" name="recipient_id" value="">
+        <textarea id="content" name="content" rows="3" placeholder="Write a message..."></textarea>
+        <button type="submit" id="send-button">Send</button>
+      </form>
+    </section>
+  </div>
+{% endblock %} 

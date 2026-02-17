@@ -21,3 +21,20 @@ button { padding:8px 12px; margin-top:6px; }
 .form-error { color:#b91c1c; font-size:13px; margin-top:6px; }
 .muted { color:#6b7280; font-size:13px; margin-top:10px; }
 .auth-card .muted a { color:#2563eb; text-decoration:none; }
+
+/* Tabs / private chat layout */
+.chat-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:12px; }
+.tabs { display:flex; align-items:center; gap:8px; flex:1; position:relative; }
+.tab { background:#f3f4f6; border:1px solid #e6e6e9; padding:6px 10px; border-radius:6px; cursor:pointer; }
+.tab.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+.chat-grid { display:grid; grid-template-columns:240px 1fr; gap:12px; margin-top:8px; }
+.chat-grid.fullwidth { grid-template-columns: 1fr; }
+.sidebar { border:1px solid #eee; padding:8px; border-radius:6px; background:#fff; max-height:520px; overflow:auto; position:relative; }
+.user-item { padding:8px; border-radius:6px; cursor:pointer; border:1px solid transparent; margin-bottom:6px; }
+.user-item:hover { background:#f9fafb; border-color:#eee; }
+.user-item.selected { background:#eef2ff; border-color:#c7d2fe; }
+.sr-section { padding:6px 0; border-bottom:1px solid #f3f4f6; }
+.sr-section:last-child { border-bottom:none; }
+.sr-user, .sr-msg { padding:6px; cursor:pointer; border-radius:4px; }
+.sr-user:hover, .sr-msg:hover { background:#f8fafc; }
+@media (max-width:800px) { .chat-grid { grid-template-columns: 1fr; } .sidebar { display:none; } }
