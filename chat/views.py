@@ -4,7 +4,8 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.http import JsonResponse, HttpResponseBadRequest
 from .forms import CustomUserCreationForm
-from .models import Message
+from .models import Message, PrivateMessage
+from django.db.models import Q
 
 
 def register(request):
@@ -26,7 +27,8 @@ def chat_room(request):
         logout(request)
         return redirect('login')
     messages = Message.objects.order_by('-timestamp')[:50][::-1]
-    return render(request, 'chat/room.html', {'messages': messages})
+    users = User.objects.exclude(id=request.user.id).order_by('username')[:200]
+    return render(request, 'chat/room.html', {'messages': messages, 'users': users})
 
 
 @login_required
@@ -56,6 +58,40 @@ def send_message(request):
     if not content:
         return JsonResponse({'ok': False, 'error': 'Empty message'})
     m = Message.objects.create(user=request.user, content=content)
+    return JsonResponse({'ok': True, 'id': m.id, 'timestamp': m.timestamp.isoformat()})
+
+
+@login_required
+def private_messages_list(request, user_id):
+    if not request.user.is_active:
+        logout(request)
+        return JsonResponse({'messages': []})
+    if request.method != 'GET':
+        return HttpResponseBadRequest('GET expected')
+    other = get_object_or_404(User, id=user_id)
+    msgs = PrivateMessage.objects.filter(
+        (Q(sender=request.user, recipient=other) | Q(sender=other, recipient=request.user))
+    ).order_by('timestamp')[:200]
+    data = [
+        {'user': m.sender.username, 'content': m.content, 'timestamp': m.timestamp.isoformat()}
+        for m in msgs
+    ]
+    return JsonResponse({'messages': data, 'other': other.username})
+
+
+@login_required
+def send_private_message(request):
+    if not request.user.is_active:
+        logout(request)
+        return JsonResponse({'ok': False, 'error': 'User blocked'})
+    if request.method != 'POST':
+        return HttpResponseBadRequest('POST expected')
+    recipient_id = request.POST.get('recipient_id')
+    content = request.POST.get('content', '').strip()
+    if not recipient_id or not content:
+        return JsonResponse({'ok': False, 'error': 'Missing recipient or empty message'})
+    recipient = get_object_or_404(User, id=recipient_id)
+    m = PrivateMessage.objects.create(sender=request.user, recipient=recipient, content=content)
     return JsonResponse({'ok': True, 'id': m.id, 'timestamp': m.timestamp.isoformat()})
 
 
