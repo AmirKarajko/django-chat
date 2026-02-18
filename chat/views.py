@@ -1,7 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
+from django.contrib.auth.forms import AuthenticationForm
 from django.http import JsonResponse, HttpResponseBadRequest
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.dispatch import receiver
@@ -23,6 +24,8 @@ def update_last_activity(view_func):
 
 
 def register(request):
+    if request.user.is_authenticated:
+        return redirect('chat:room')
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
@@ -32,6 +35,22 @@ def register(request):
     else:
         form = CustomUserCreationForm()
     return render(request, 'register.html', {'form': form})
+
+
+def custom_login(request):
+    """Custom login view that doesn't redirect authenticated users."""
+    if request.user.is_authenticated:
+        return redirect('chat:room')
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            next_url = request.GET.get('next', 'chat:room')
+            return redirect(next_url)
+    else:
+        form = AuthenticationForm()
+    return render(request, 'registration/login.html', {'form': form})
 
 
 @login_required
