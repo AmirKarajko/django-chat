@@ -3,9 +3,23 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.http import JsonResponse, HttpResponseBadRequest
+from django.contrib.auth.signals import user_logged_in, user_logged_out
+from django.dispatch import receiver
 from .forms import CustomUserCreationForm
-from .models import Message, PrivateMessage
+from .models import Message, PrivateMessage, UserProfile
 from django.db.models import Q
+from functools import wraps
+
+
+def update_last_activity(view_func):
+    """Decorator to update user's last_activity timestamp on each request."""
+    @wraps(view_func)
+    def wrapped_view(request, *args, **kwargs):
+        if request.user.is_authenticated:
+            profile, created = UserProfile.objects.get_or_create(user=request.user)
+            profile.save()  # Triggers auto_now on last_activity field
+        return view_func(request, *args, **kwargs)
+    return wrapped_view
 
 
 def register(request):
@@ -21,6 +35,7 @@ def register(request):
 
 
 @login_required
+@update_last_activity
 def chat_room(request):
     # prevent users who were blocked while still having a session
     if not request.user.is_active:
@@ -32,6 +47,7 @@ def chat_room(request):
 
 
 @login_required
+@update_last_activity
 def messages_list(request):
     if not request.user.is_active:
         logout(request)
@@ -47,6 +63,7 @@ def messages_list(request):
 
 
 @login_required
+@update_last_activity
 def send_message(request):
     # block POSTs from users that have been disabled by admin
     if not request.user.is_active:
@@ -61,6 +78,7 @@ def send_message(request):
     return JsonResponse({'ok': True, 'id': m.id, 'timestamp': m.timestamp.isoformat()})
 
 
+@update_last_activity
 @login_required
 def private_messages_list(request, user_id):
     if not request.user.is_active:
@@ -78,6 +96,7 @@ def private_messages_list(request, user_id):
     ]
     return JsonResponse({'messages': data, 'other': other.username})
 
+@update_last_activity
 
 @login_required
 def send_private_message(request):
@@ -112,3 +131,22 @@ def toggle_block(request, user_id):
     target.is_active = not target.is_active
     target.save()
     return redirect('chat:users')
+
+# Signal handlers to track user online/offline status
+@receiver(user_logged_in)
+def user_logged_in_handler(sender, request, user, **kwargs):
+    """Mark user as online when they log in."""
+    profile, created = UserProfile.objects.get_or_create(user=user)
+    profile.is_online = True
+    profile.save()
+
+
+@receiver(user_logged_out)
+def user_logged_out_handler(sender, request, user, **kwargs):
+    """Mark user as offline when they log out."""
+    try:
+        profile = UserProfile.objects.get(user=user)
+        profile.is_online = False
+        profile.save()
+    except UserProfile.DoesNotExist:
+        pass

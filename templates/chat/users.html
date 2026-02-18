@@ -17,8 +17,13 @@
         <tr>
           <td>{{ u.username }}</td>
           <td>{{ u.email }}</td>
-          <td>{% if u.is_active %}<strong>Active</strong>{% else %}<strong class="blocked">Blocked</strong>{% endif %}</td>
           <td>
+            {% if u.profile.is_active_now %}
+              Online
+            {% else %}
+              Offline
+            {% endif %}
+          </td>          <td>
             {% if u.id != current_user.id %}
               <form method="post" action="{% url 'chat:toggle_block' u.id %}">
                 {% csrf_token %}
