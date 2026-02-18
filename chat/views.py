@@ -169,3 +169,11 @@ def user_logged_out_handler(sender, request, user, **kwargs):
         profile.save()
     except UserProfile.DoesNotExist:
         pass
+
+
+# Custom 404 handler
+def custom_404(request, exception=None):
+    """Handle 404 errors by redirecting to login or chat."""
+    if request.user.is_authenticated:
+        return redirect('chat:room')
+    return redirect('login')
