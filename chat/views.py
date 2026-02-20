@@ -137,7 +137,20 @@ def send_private_message(request):
 @user_passes_test(lambda u: u.is_superuser)
 def users_list(request):
     users = User.objects.order_by('username').all()
-    return render(request, 'chat/users.html', {'users': users, 'current_user': request.user})
+    blocked_count = users.filter(is_active=False).count()
+    online_count = 0
+    for u in users:
+        try:
+            if u.profile.is_active_now():
+                online_count += 1
+        except:
+            pass
+    return render(request, 'chat/users.html', {
+        'users': users, 
+        'current_user': request.user,
+        'blocked_count': blocked_count,
+        'online_count': online_count
+    })
 
 
 @user_passes_test(lambda u: u.is_superuser)
