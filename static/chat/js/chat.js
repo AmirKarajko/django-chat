@@ -7,30 +7,38 @@ function getCookie(name) {
 }
 
 function escapeHtml(unsafe) {
-  return unsafe
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/\'/g, "&#039;");
+  if (unsafe == null) return '';
+  const div = document.createElement('div');
+  div.textContent = unsafe;
+  return div.innerHTML;
 }
 
-let activeTab = 'public'; // 'public' or 'private'
+let activeTab = 'public';
 let currentRecipientId = null;
 let pollTimer = null;
+let onlineUsersTimer = null;
 
 function renderMessages(list) {
   const container = document.getElementById('messages');
   container.innerHTML = '';
   if (!list || list.length === 0) {
-    container.innerHTML = '<div class="muted">No messages yet.</div>';
+    container.innerHTML = '<div class="text-center text-slate-500 py-12">No messages yet. Start the conversation!</div>';
     container.scrollTop = container.scrollHeight;
     return;
   }
   list.forEach(m => {
     const el = document.createElement('div');
-    el.className = 'message';
-    el.innerHTML = `<strong>${escapeHtml(m.user)}</strong>: ${escapeHtml(m.content)} <span class="ts">${new Date(m.timestamp).toLocaleTimeString()}</span>`;
+    el.className = 'message bg-white p-4 rounded-lg border border-slate-200 hover:shadow-sm transition';
+    const time = new Date(m.timestamp).toLocaleTimeString();
+    el.innerHTML = `
+      <div class="flex justify-between items-start gap-3">
+        <div class="flex-1">
+          <strong class="text-slate-900">${escapeHtml(m.user)}</strong>
+          <p class="text-slate-700 mt-1 break-words">${escapeHtml(m.content)}</p>
+        </div>
+        <span class="message-time text-xs text-slate-500 whitespace-nowrap">${time}</span>
+      </div>
+    `;
     container.appendChild(el);
   });
   container.scrollTop = container.scrollHeight;
@@ -55,6 +63,55 @@ async function fetchPrivateMessages(recipientId) {
   } catch (err) {
     console.error('fetchPrivateMessages', err);
   }
+}
+
+async function fetchOnlineUsers() {
+  try {
+    const res = await fetch('/online/');
+    const data = await res.json();
+    renderUserList(data.users);
+  } catch (err) {
+    console.error('fetchOnlineUsers', err);
+  }
+}
+
+function renderUserList(users) {
+  const container = document.getElementById('users');
+  if (!users || users.length === 0) {
+    container.innerHTML = '<div class="text-center text-slate-500 text-sm py-8">No other users.</div>';
+    return;
+  }
+  
+  container.innerHTML = '';
+  users.forEach(user => {
+    const el = document.createElement('div');
+    el.className = 'user-item px-4 py-3 rounded-lg cursor-pointer transition hover:bg-blue-50 border border-transparent hover:border-blue-200';
+    el.setAttribute('data-user-id', user.id);
+    el.setAttribute('data-username', user.username);
+    
+    // Online/Offline indicator
+    const statusColor = user.is_online ? 'bg-green-500' : 'bg-gray-400';
+    const statusText = user.is_online ? 'Online' : 'Offline';
+    const statusBg = user.is_online ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600';
+    
+    el.innerHTML = `
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center">
+            <span class="text-slate-600 font-semibold">${escapeHtml(user.username.charAt(0).toUpperCase())}</span>
+          </div>
+          <div class="absolute bottom-0 right-0 w-3 h-3 ${statusColor} rounded-full border-2 border-white"></div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-slate-900 truncate">${escapeHtml(user.username)}</div>
+          <div class="text-xs ${statusBg} px-2 py-0.5 rounded-full inline-block mt-1">${statusText}</div>
+        </div>
+      </div>
+    `;
+    
+    el.addEventListener('click', () => selectUser(el));
+    container.appendChild(el);
+  });
 }
 
 async function sendMessage(e) {
@@ -108,20 +165,26 @@ async function sendMessage(e) {
 
 function setActiveTab(tab) {
   activeTab = tab;
-  document.getElementById('tab-public').classList.toggle('active', tab === 'public');
-  document.getElementById('tab-private').classList.toggle('active', tab === 'private');
-  document.getElementById('user-list').style.display = tab === 'private' ? 'block' : 'none';
+  const tabPublic = document.getElementById('tab-public');
+  const tabPrivate = document.getElementById('tab-private');
+  const userList = document.getElementById('user-list');
+  
+  if (tab === 'public') {
+    tabPublic.classList.remove('bg-slate-100', 'text-slate-700');
+    tabPublic.classList.add('bg-blue-600', 'text-white');
+    tabPrivate.classList.remove('bg-blue-600', 'text-white');
+    tabPrivate.classList.add('bg-slate-100', 'text-slate-700');
+  } else {
+    tabPrivate.classList.remove('bg-slate-100', 'text-slate-700');
+    tabPrivate.classList.add('bg-blue-600', 'text-white');
+    tabPublic.classList.remove('bg-blue-600', 'text-white');
+    tabPublic.classList.add('bg-slate-100', 'text-slate-700');
+  }
+  
+  userList.style.display = tab === 'private' ? 'block' : 'none';
   document.getElementById('recipient_id').value = tab === 'private' && currentRecipientId ? currentRecipientId : '';
 
-  // layout: make public chat full width when public tab is active
-  const grid = document.querySelector('.chat-grid');
-  if (grid) grid.classList.toggle('fullwidth', tab === 'public');
-
-
-
-  // start polling for the active view
   startPolling();
-  // fetch immediately
   if (tab === 'public') fetchPublicMessages(); else fetchPrivateMessages(currentRecipientId);
 }
 
@@ -134,10 +197,17 @@ function startPolling() {
   }
 }
 
+function startOnlineUsersPolling() {
+  // Fetch online users immediately
+  fetchOnlineUsers();
+  // Then poll every 5 seconds
+  if (onlineUsersTimer) clearInterval(onlineUsersTimer);
+  onlineUsersTimer = setInterval(fetchOnlineUsers, 5000);
+}
+
 function selectUser(el) {
   const id = el.getAttribute('data-user-id');
   if (!id) return;
-  // highlight
   document.querySelectorAll('.user-item').forEach(n => n.classList.remove('selected'));
   el.classList.add('selected');
   currentRecipientId = id;
@@ -146,21 +216,18 @@ function selectUser(el) {
   fetchPrivateMessages(id);
 }
 
-
-// DOM ready ---------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
-  // wire send form
   document.getElementById('send-form').addEventListener('submit', sendMessage);
 
-  // tabs
-  document.getElementById('tab-public').addEventListener('click', () => setActiveTab('public'));
-  document.getElementById('tab-private').addEventListener('click', () => setActiveTab('private'));
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
+      setActiveTab(tab);
+    });
+  });
 
-  // user list clicks
-  document.querySelectorAll('.user-item').forEach(el => el.addEventListener('click', () => selectUser(el)));
+  // Start polling for online users
+  startOnlineUsersPolling();
 
-
-
-  // initial state
   setActiveTab('public');
 });
