@@ -39,9 +39,12 @@ function renderMessages(list) {
         <span class="message-time text-xs text-slate-500 whitespace-nowrap">${time}</span>
       </div>
     `;
-    container.appendChild(el);
+  container.appendChild(el);
   });
-  container.scrollTop = container.scrollHeight;
+  // Scroll to bottom with small delay to ensure DOM is updated
+  setTimeout(() => {
+    container.scrollTop = container.scrollHeight;
+  }, 50);
 }
 
 async function fetchPublicMessages() {
@@ -216,6 +219,39 @@ function selectUser(el) {
   fetchPrivateMessages(id);
 }
 
+// Mobile users sidebar toggle
+function initMobileSidebar() {
+  const toggleBtn = document.getElementById('toggle-users');
+  const userList = document.getElementById('user-list');
+  const closeBtn = document.getElementById('close-users');
+  
+  if (toggleBtn && userList) {
+    toggleBtn.addEventListener('click', () => {
+      userList.classList.remove('hidden');
+      userList.classList.add('flex');
+    });
+    
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        userList.classList.add('hidden');
+        userList.classList.remove('flex');
+      });
+    }
+  }
+}
+
+// Mobile navigation toggle
+function initMobileNav() {
+  const navToggle = document.getElementById('nav-toggle');
+  const navDropdown = document.getElementById('nav-dropdown');
+  
+  if (navToggle && navDropdown) {
+    navToggle.addEventListener('click', () => {
+      navDropdown.classList.toggle('hidden');
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('send-form').addEventListener('submit', sendMessage);
 
@@ -228,6 +264,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Start polling for online users
   startOnlineUsersPolling();
+
+  // Initialize mobile sidebar toggle
+  initMobileSidebar();
+
+  // Initialize mobile navigation toggle
+  initMobileNav();
 
   setActiveTab('public');
 });

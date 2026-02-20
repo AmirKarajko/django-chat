@@ -11,24 +11,48 @@
   <body class="bg-slate-50">
     <!-- Navigation -->
     <nav class="bg-slate-900 text-white shadow-lg">
-      <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-        <a href="/" class="text-2xl font-bold text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
-          <img src="{% static 'chat/favicon.svg' %}" alt="Chat" class="w-7 h-7">
-          Chat
+      <div class="max-w-6xl mx-auto px-4 py-3 md:py-4 flex justify-between items-center">
+        <a href="/" class="text-xl md:text-2xl font-bold text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
+          <img src="{% static 'chat/favicon.svg' %}" alt="Chat" class="w-6 h-6 md:w-7 md:h-7">
+          <span class="hidden sm:inline">Chat</span>
         </a>
-        <div class="flex items-center gap-6">
+        
+        <!-- Mobile Menu Button -->
+        <button id="nav-toggle" class="md:hidden p-2">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path></svg>
+        </button>
+        
+        <div id="nav-menu" class="hidden md:flex items-center gap-4 lg:gap-6">
           {% if user.is_authenticated %}
-            <span class="text-gray-300">Hi, <span class="font-semibold text-white">{{ user.username }}</span></span>
+            <span class="text-gray-300 text-sm">Hi, <span class="font-semibold text-white">{{ user.username }}</span></span>
             {% if user.is_superuser %}
               <a href="{% url 'chat:users' %}" class="text-gray-300 hover:text-white transition font-medium flex items-center gap-2">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg>
-                Manage users
+                <span class="hidden lg:inline">Manage users</span>
               </a>
             {% endif %}
             <a href="{% url 'logout' %}" class="text-gray-300 hover:text-white transition font-medium">Logout</a>
           {% else %}
             <a href="{% url 'login' %}" class="text-gray-300 hover:text-white transition font-medium">Login</a>
-            <a href="{% url 'chat:register' %}" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition font-medium">Register</a>
+            <a href="{% url 'chat:register' %}" class="bg-blue-600 hover:bg-blue-700 px-3 md:px-4 py-2 rounded-lg transition font-medium text-sm md:text-base">Register</a>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- Mobile Dropdown Menu -->
+      <div id="nav-dropdown" class="hidden md:hidden border-t border-slate-700">
+        <div class="px-4 py-3 space-y-3">
+          {% if user.is_authenticated %}
+            <div class="text-gray-300 text-sm">Hi, <span class="font-semibold text-white">{{ user.username }}</span></div>
+            {% if user.is_superuser %}
+              <a href="{% url 'chat:users' %}" class="block text-gray-300 hover:text-white transition font-medium">
+                Manage users
+              </a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="block text-gray-300 hover:text-white transition font-medium">Logout</a>
+          {% else %}
+            <a href="{% url 'login' %}" class="block text-gray-300 hover:text-white transition font-medium">Login</a>
+            <a href="{% url 'chat:register' %}" class="block bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition font-medium text-center">Register</a>
           {% endif %}
         </div>
       </div>
