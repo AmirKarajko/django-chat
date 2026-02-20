@@ -18,14 +18,19 @@ let currentRecipientId = null;
 let pollTimer = null;
 let onlineUsersTimer = null;
 
-function renderMessages(list) {
+function renderMessages(list, autoScroll = true) {
   const container = document.getElementById('messages');
+  // Remember current scroll position before updating
+  const wasAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+  const previousHeight = container.scrollHeight;
+  
   container.innerHTML = '';
   if (!list || list.length === 0) {
     container.innerHTML = '<div class="text-center text-slate-500 py-12">No messages yet. Start the conversation!</div>';
     container.scrollTop = container.scrollHeight;
     return;
   }
+  
   list.forEach(m => {
     const el = document.createElement('div');
     el.className = 'message bg-white p-4 rounded-lg border border-slate-200 hover:shadow-sm transition';
@@ -39,11 +44,17 @@ function renderMessages(list) {
         <span class="message-time text-xs text-slate-500 whitespace-nowrap">${time}</span>
       </div>
     `;
-  container.appendChild(el);
+    container.appendChild(el);
   });
-  // Scroll to bottom with small delay to ensure DOM is updated
+  
+  // Smart scroll: only auto-scroll if user was at bottom or autoScroll is true
   setTimeout(() => {
-    container.scrollTop = container.scrollHeight;
+    if (autoScroll || wasAtBottom) {
+      container.scrollTop = container.scrollHeight;
+    } else {
+      // Maintain relative scroll position when user is reading older messages
+      container.scrollTop = container.scrollHeight - previousHeight;
+    }
   }, 50);
 }
 
