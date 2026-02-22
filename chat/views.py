@@ -115,8 +115,8 @@ def private_messages_list(request, user_id):
     ]
     return JsonResponse({'messages': data, 'other': other.username})
 
-@update_last_activity
 
+@update_last_activity
 @login_required
 def send_private_message(request):
     if not request.user.is_active:
@@ -137,7 +137,20 @@ def send_private_message(request):
 @user_passes_test(lambda u: u.is_superuser)
 def users_list(request):
     users = User.objects.order_by('username').all()
-    return render(request, 'chat/users.html', {'users': users, 'current_user': request.user})
+    blocked_count = users.filter(is_active=False).count()
+    online_count = 0
+    for u in users:
+        try:
+            if u.profile.is_active_now():
+                online_count += 1
+        except:
+            pass
+    return render(request, 'chat/users.html', {
+        'users': users, 
+        'current_user': request.user,
+        'blocked_count': blocked_count,
+        'online_count': online_count
+    })
 
 
 @user_passes_test(lambda u: u.is_superuser)
@@ -150,6 +163,7 @@ def toggle_block(request, user_id):
     target.is_active = not target.is_active
     target.save()
     return redirect('chat:users')
+
 
 # Signal handlers to track user online/offline status
 @receiver(user_logged_in)
@@ -177,3 +191,30 @@ def custom_404(request, exception=None):
     if request.user.is_authenticated:
         return redirect('chat:room')
     return redirect('login')
+
+
+# API endpoint for getting online users
+@login_required
+def get_online_users(request):
+    """Return list of online users with their status."""
+    if not request.user.is_active:
+        return JsonResponse({'users': []})
+    
+    # Get all users except current user
+    users = User.objects.exclude(id=request.user.id).select_related('profile')
+    
+    user_list = []
+    for user in users:
+        try:
+            profile = user.profile
+            is_online = profile.is_active_now()
+        except UserProfile.DoesNotExist:
+            is_online = False
+        
+        user_list.append({
+            'id': user.id,
+            'username': user.username,
+            'is_online': is_online,
+        })
+    
+    return JsonResponse({'users': user_list})

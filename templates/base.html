@@ -5,28 +5,266 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Django Chat</title>
-    <link rel="stylesheet" href="{% static 'chat/css/style.css' %}">
+    
+    <!-- Theme: Classic CSS (default) -->
+    <link id="theme-stylesheet" rel="stylesheet" href="{% static 'chat/css/classic.css' %}">
+    
+    <!-- Tailwind CSS (loaded dynamically based on theme) -->
+    <script id="tailwind-script" src="https://cdn.tailwindcss.com"></script>
+    
     <link rel="icon" type="image/svg+xml" href="{% static 'chat/favicon.svg' %}">
+    
+    <!-- Mobile Menu Toggle - Works immediately on all pages -->
+    <script>
+      function toggleMobileMenu() {
+        var dropdown = document.getElementById('nav-dropdown');
+        if (dropdown) {
+          dropdown.classList.toggle('hidden');
+        }
+      }
+    </script>
+    
+    <!-- Theme Switcher Script -->
+    <script>
+      // Theme configuration
+      const THEMES = {
+        'classic': 'classic.css',
+        'tailwind': 'tailwind'
+      };
+      
+      // Track if Tailwind is available
+      let tailwindLoaded = false;
+      let tailwindLoadFailed = false;
+      
+      // Get saved theme or default to classic
+      function getTheme() {
+        return localStorage.getItem('chat-theme') || 'classic';
+      }
+      
+      // Apply theme
+      function applyTheme(theme) {
+        const themeStylesheet = document.getElementById('theme-stylesheet');
+        const tailwindScript = document.getElementById('tailwind-script');
+        
+        // If offline or Tailwind failed, force classic theme
+        if ((!navigator.onLine || tailwindLoadFailed) && theme === 'tailwind') {
+          theme = 'classic';
+        }
+        
+        if (theme === 'tailwind') {
+          // Enable Tailwind
+          themeStylesheet.disabled = true;
+          tailwindScript.removeAttribute('disabled');
+          tailwindScript.style.display = 'inline';
+          document.body.classList.add('bg-slate-50');
+          document.body.setAttribute('data-theme', 'tailwind');
+        } else {
+          // Enable Classic CSS (works offline)
+          themeStylesheet.disabled = false;
+          // Completely hide and disable Tailwind
+          tailwindScript.disabled = true;
+          tailwindScript.style.display = 'none';
+          document.body.classList.remove('bg-slate-50');
+          document.body.setAttribute('data-theme', 'classic');
+          
+          // Close mobile dropdown when switching to classic
+          const navDropdown = document.getElementById('nav-dropdown');
+          if (navDropdown) {
+            navDropdown.classList.add('hidden');
+          }
+        }
+        
+        // Update body class for classic theme
+        if (theme === 'classic') {
+          document.body.className = '';
+        }
+        
+        // Save preference
+        localStorage.setItem('chat-theme', theme);
+        
+        // Update UI
+        updateThemeUI(theme);
+        
+        // Dispatch event for other scripts
+        window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: theme } }));
+      }
+      
+      // Update theme switcher UI
+      function updateThemeUI(theme) {
+        const select = document.getElementById('theme-select');
+        if (select) {
+          select.value = theme;
+        }
+        const selectMobile = document.getElementById('theme-select-mobile');
+        if (selectMobile) {
+          selectMobile.value = theme;
+        }
+      }
+      
+      // Detect online/offline status and switch to classic if needed
+      function handleOnlineStatus() {
+        const currentTheme = getTheme();
+        if (!navigator.onLine && currentTheme === 'tailwind') {
+          // Switch to classic when going offline
+          applyTheme('classic');
+        } else if (navigator.onLine && tailwindLoadFailed && currentTheme === 'tailwind') {
+          // If back online but Tailwind failed before, try tailwind again
+          applyTheme('tailwind');
+        }
+      }
+      
+      // Listen for online/offline events
+      window.addEventListener('online', handleOnlineStatus);
+      window.addEventListener('offline', handleOnlineStatus);
+      
+      // Initialize theme on page load
+      document.addEventListener('DOMContentLoaded', function() {
+        let savedTheme = getTheme();
+        
+        // If offline, use classic theme
+        if (!navigator.onLine) {
+          savedTheme = 'classic';
+          localStorage.setItem('chat-theme', 'classic');
+        }
+        
+        // Set initial state
+        const themeStylesheet = document.getElementById('theme-stylesheet');
+        const tailwindScript = document.getElementById('tailwind-script');
+        
+        if (savedTheme === 'tailwind') {
+          // Enable Tailwind
+          themeStylesheet.disabled = true;
+          tailwindScript.disabled = false;
+          tailwindScript.style.display = 'inline';
+          document.body.classList.add('bg-slate-50');
+          document.body.setAttribute('data-theme', 'tailwind');
+        } else {
+          // Enable Classic CSS (works offline)
+          themeStylesheet.disabled = false;
+          tailwindScript.disabled = true;
+          tailwindScript.style.display = 'none';
+          document.body.className = '';
+          document.body.setAttribute('data-theme', 'classic');
+        }
+        
+        updateThemeUI(savedTheme);
+      });
+      
+      // Track Tailwind load status
+      window.addEventListener('load', function() {
+        // Check if Tailwind actually loaded
+        setTimeout(function() {
+          if (typeof tailwind === 'undefined') {
+            tailwindLoadFailed = true;
+            const currentTheme = getTheme();
+            if (currentTheme === 'tailwind') {
+              applyTheme('classic');
+            }
+          } else {
+            tailwindLoaded = true;
+          }
+        }, 2000); // Wait 2 seconds for Tailwind to load
+      });
+    </script>
   </head>
   <body>
-    <nav class="nav">
-      <a class="brand" href="/">Chat</a>
-      <div class="nav-right">
+    <!-- Navigation -->
+    <nav class="bg-slate-900 text-white shadow-lg" id="navbar">
+      <div class="max-w-6xl mx-auto px-4 py-3 md:py-4 flex justify-between items-center">
+        <a href="/" class="text-xl md:text-2xl font-bold text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
+          <img src="{% static 'chat/favicon.svg' %}" alt="Chat" class="w-6 h-6 md:w-7 md:h-7">
+          <span class="hidden sm:inline">Chat</span>
+        </a>
+        
+        <!-- Mobile Menu Button - Only show for authenticated users -->
         {% if user.is_authenticated %}
-          <span>Hi, {{ user.username }}</span>
-          {% if user.is_superuser %}
-            <a href="{% url 'chat:users' %}">Manage users</a>
-          {% endif %}
-          <a href="{% url 'logout' %}">Logout</a>
-        {% else %}
-          <a href="{% url 'login' %}">Login</a>
-          <a href="{% url 'chat:register' %}">Register</a>
+        <button id="nav-toggle" type="button" class="mobile-menu-btn md:hidden p-2" onclick="toggleMobileMenu();">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path></svg>
+        </button>
         {% endif %}
+        
+        <div id="nav-menu" class="hidden md:flex items-center gap-4 lg:gap-6">
+          {% if user.is_authenticated %}
+            <span class="text-gray-300 text-sm">Hi, <span class="font-semibold text-white">{{ user.username }}</span></span>
+            {% if user.is_superuser %}
+              <a href="{% url 'chat:users' %}" class="text-gray-300 hover:text-white transition font-medium flex items-center gap-2">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg>
+                <span class="hidden lg:inline">Manage users</span>
+              </a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="text-gray-300 hover:text-white transition font-medium">Logout</a>
+          {% else %}
+            <a href="{% url 'login' %}" class="text-gray-300 hover:text-white transition font-medium">Login</a>
+            <a href="{% url 'chat:register' %}" class="bg-blue-600 hover:bg-blue-700 px-3 md:px-4 py-2 rounded-lg transition font-medium text-sm md:text-base">Register</a>
+          {% endif %}
+          
+          <!-- Theme Switcher -->
+          <div class="theme-switcher">
+            <label for="theme-select" class="text-gray-300 text-sm">Theme:</label>
+            <select id="theme-select" onchange="applyTheme(this.value)" class="bg-slate-800 text-white text-sm px-2 py-1 rounded border border-slate-600 focus:outline-none focus:border-blue-400">
+              <option value="classic">Classic</option>
+              <option value="tailwind">Modern (Tailwind)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Mobile Dropdown Menu -->
+      <div id="nav-dropdown" class="hidden md:hidden border-t border-slate-700">
+        <div class="px-4 py-3 space-y-3">
+          {% if user.is_authenticated %}
+            <div class="text-gray-300 text-sm">Hi, <span class="font-semibold text-white">{{ user.username }}</span></div>
+            {% if user.is_superuser %}
+              <a href="{% url 'chat:users' %}" class="block text-gray-300 hover:text-white transition font-medium">
+                Manage users
+              </a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="block text-gray-300 hover:text-white transition font-medium">Logout</a>
+          {% else %}
+            <a href="{% url 'login' %}" class="block text-gray-300 hover:text-white transition font-medium">Login</a>
+            <a href="{% url 'chat:register' %}" class="block bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition font-medium text-center">Register</a>
+          {% endif %}
+          
+          <!-- Theme Switcher (Mobile) -->
+          <div class="theme-switcher pt-2 border-t border-slate-700">
+            <label for="theme-select-mobile" class="text-gray-300 text-sm">Theme:</label>
+            <select id="theme-select-mobile" onchange="applyTheme(this.value)" class="bg-slate-800 text-white text-sm px-2 py-1 rounded border border-slate-600 focus:outline-none focus:border-blue-400">
+              <option value="classic">Classic</option>
+              <option value="tailwind">Modern (Tailwind)</option>
+            </select>
+          </div>
+        </div>
       </div>
     </nav>
 
-    <main class="container">
+    <main class="max-w-6xl mx-auto px-4 py-6" id="main-content">
       {% block content %}{% endblock %}
     </main>
+    
+    <!-- Theme initialization (ensure Tailwind is properly disabled for classic theme) -->
+    <script>
+      // Run after everything loads
+      window.addEventListener('load', function() {
+        const theme = getTheme();
+        if (theme === 'classic') {
+          // Ensure Tailwind CDN is disabled for classic theme
+          const tailwindScript = document.getElementById('tailwind-script');
+          tailwindScript.disabled = true;
+          
+          const themeStylesheet = document.getElementById('theme-stylesheet');
+          themeStylesheet.disabled = false;
+        }
+        
+        // Mobile menu toggle functionality
+        const navToggle = document.getElementById('nav-toggle');
+        const navDropdown = document.getElementById('nav-dropdown');
+        
+        if (navToggle && navDropdown) {
+          navToggle.addEventListener('click', function() {
+            navDropdown.classList.toggle('hidden');
+          });
+        }
+      });
+    </script>
   </body>
 </html>

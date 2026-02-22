@@ -16,4 +16,7 @@ urlpatterns = [
     # admin user-management
     path('users/', views.users_list, name='users'),
     path('users/<int:user_id>/toggle_block/', views.toggle_block, name='toggle_block'),
+    
+    # online users API
+    path('online/', views.get_online_users, name='online_users'),
 ]

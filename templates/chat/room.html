@@ -1,46 +1,174 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
-  <div class="chat-header">
-    <h2 id="chat-title">Chat</h2>
-    <div class="tabs">
-      <button id="tab-public" class="tab active">Public</button>
-      <button id="tab-private" class="tab">Private</button>
+<div class="min-h-screen flex flex-col overflow-hidden">
+    <!-- Chat Header -->
+    <div class="bg-white border-b border-slate-200 px-4 md:px-6 py-3 md:py-4 shadow-sm">
+      <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3 md:gap-0">
+        <div class="flex items-center gap-2">
+          <img src="{% static 'chat/favicon.svg' %}" alt="Chat" class="w-8 h-8">
+          <h1 class="text-xl md:text-2xl font-bold text-slate-900" id="chat-title">Chat</h1>
+        </div>
+        <div id="tabs" class="flex gap-2">
+          <button id="tab-public" class="tab-btn active px-3 md:px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 text-sm md:text-base" data-tab="public">
+            <svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"></path></svg>
+            <span class="hidden sm:inline">Public</span>
+          </button>
+          <button id="tab-private" class="tab-btn px-3 md:px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 text-sm md:text-base" data-tab="private">
+            <svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+            <span class="hidden sm:inline">Private</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="flex-1 flex flex-col md:flex-row gap-2 md:gap-4 p-2 md:p-6 overflow-hidden">
+      <!-- Sidebar - Users List -->
+      <aside id="user-list" class="sidebar-section w-full md:w-48 lg:w-64 bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50">
+          <h3 class="font-bold text-slate-900 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"></path></svg>
+            Users
+          </h3>
+        </div>
+        <div id="users" class="flex-1 overflow-y-auto p-3 space-y-2" style="max-height: calc(100vh - 200px);">
+          <!-- Users will be populated dynamically by JavaScript with online/offline status -->
+        </div>
+      </aside>
+
+      <!-- Chat Panel -->
+      <section id="chat-panel" class="flex-1 flex flex-col bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Messages Container -->
+        <div id="messages" class="flex-1 min-h-0 overflow-y-auto p-3 md:p-6 space-y-3 md:space-y-4 bg-slate-50" style="max-height: 60vh;">
+          {% for m in messages %}
+            <div class="message bg-white p-3 md:p-4 rounded-lg border border-slate-200 hover:shadow-sm transition">
+              <div class="flex justify-between items-start gap-2 md:gap-3">
+                <div class="flex-1 min-w-0">
+                  <strong class="text-slate-900 text-sm md:text-base">{{ m.user.username }}</strong>
+                  <p class="text-slate-700 mt-1 break-words text-sm md:text-base">{{ m.content }}</p>
+                </div>
+                <span class="message-time text-xs text-slate-500 whitespace-nowrap">{{ m.timestamp }}</span>
+              </div>
+            </div>
+          {% empty %}
+            <div class="text-center text-slate-500 py-8 md:py-12 text-sm md:text-base">No messages yet. Start the conversation!</div>
+          {% endfor %}
+        </div>
+
+        <!-- Input Form -->
+        <div class="border-t border-slate-200 bg-white p-3 md:p-6">
+          <form id="send-form" class="space-y-2 md:space-y-3">
+            {% csrf_token %}
+            <input type="hidden" id="recipient_id" name="recipient_id" value="">
+            <div class="flex gap-2 md:gap-3 items-end">
+              <textarea 
+                id="content" 
+                name="content" 
+                rows="2" 
+                placeholder="Write a message..."
+                class="flex-1 px-3 md:px-4 py-2 md:py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-sm md:text-base"
+              ></textarea>
+              <button 
+                type="submit" 
+                id="send-button" 
+                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 md:px-6 py-2 md:py-3 rounded-lg transition duration-200 transform hover:scale-105 whitespace-nowrap text-sm md:text-base"
+              >
+                Send
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     </div>
   </div>
 
-  <div class="chat-grid">
-    <aside class="sidebar" id="user-list">
-      <h3>Users</h3>
-      <div id="users">
-        {% for u in users %}
-          <div class="user-item" data-user-id="{{ u.id }}" data-username="{{ u.username }}">
-            <strong>{{ u.username }}</strong>
-            {% if not u.is_active %}<span class="blocked"> (blocked)</span>{% endif %}
-          </div>
-        {% empty %}
-          <div class="muted">No other users.</div>
-        {% endfor %}
-      </div>
-    </aside>
+  <style>
+    /* Override base.html main styles */
+    main {
+      max-width: 100% !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+    }
 
-    <section class="chat-panel">
-      <div id="messages" class="messages">
-        {% for m in messages %}
-          <div class="message"><strong>{{ m.user.username }}</strong>: {{ m.content }} <span class="ts">{{ m.timestamp }}</span></div>
-        {% empty %}
-          <div>No messages yet.</div>
-        {% endfor %}
-      </div>
+    /* Ensure chat panel takes remaining height properly */
+    #chat-panel {
+      min-height: 0;
+    }
 
-      <form id="send-form">
-        {% csrf_token %}
-        <input type="hidden" id="recipient_id" name="recipient_id" value="">
-        <textarea id="content" name="content" rows="3" placeholder="Write a message..."></textarea>
-        <button type="submit" id="send-button">Send</button>
-      </form>
-    </section>
-  </div>
+    /* Custom scrollbar for messages container */
+    #messages {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
+    /* WebKit browsers (Chrome, Safari, Edge) */
+    #messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #messages::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 3px;
+    }
+
+    #messages::-webkit-scrollbar-thumb {
+      background-color: #94a3b8;
+      border-radius: 3px;
+    }
+
+    #messages::-webkit-scrollbar-thumb:hover {
+      background-color: #64748b;
+    }
+
+    /* Custom scrollbar for users list */
+    #users {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
+    /* WebKit browsers (Chrome, Safari, Edge) */
+    #users::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #users::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 3px;
+    }
+
+    #users::-webkit-scrollbar-thumb {
+      background-color: #94a3b8;
+      border-radius: 3px;
+    }
+
+    #users::-webkit-scrollbar-thumb:hover {
+      background-color: #64748b;
+    }
+
+    /* Mobile optimizations */
+    @media (max-width: 768px) {
+      #messages {
+        scrollbar-width: thin;
+      }
+      
+      #messages::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      #users {
+        scrollbar-width: thin;
+      }
+
+      #users::-webkit-scrollbar {
+        width: 4px;
+      }
+    }
+  </style>
 
 <script src="/static/chat/js/chat.js"></script>
-{% endblock %} 
+{% endblock %}

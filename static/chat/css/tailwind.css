@@ -1,0 +1,106 @@
+/* Tailwind CSS Custom Styles for Django Chat */
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Message animation */
+.message {
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tab button styling */
+.tab-btn {
+  background-color: #f2f2f5;
+  color: #475569;
+}
+
+.tab-btn:hover {
+  background-color: #e2e8f0;
+}
+
+.tab-btn.active {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+/* User item selected state */
+.user-item.selected {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  border-width: 2px;
+}
+
+/* User item hover */
+.user-item:hover {
+  background-color: #f0f9ff;
+  border-color: #bfdbfe;
+  border-width: 1px;
+}
+
+/* Sidebar styling */
+.sidebar-section {
+  max-height: calc(100vh - 200px);
+}
+
+/* Form input focus styles */
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Message time styling */
+.message-time {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* Chat panel smooth transitions */
+.chat-panel {
+  transition: all 0.3s ease;
+}
+
+/* Button hover scale */
+button:not(:disabled) {
+  transition: all 0.2s ease;
+}
+
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* Smooth transitions */
+* {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
