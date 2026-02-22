@@ -33,7 +33,7 @@
             Users
           </h3>
         </div>
-        <div id="users" class="flex-1 overflow-y-auto p-3 space-y-2">
+        <div id="users" class="flex-1 overflow-y-auto p-3 space-y-2" style="max-height: calc(100vh - 200px);">
           <!-- Users will be populated dynamically by JavaScript with online/offline status -->
         </div>
       </aside>
@@ -125,6 +125,31 @@
       background-color: #64748b;
     }
 
+    /* Custom scrollbar for users list */
+    #users {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+
+    /* WebKit browsers (Chrome, Safari, Edge) */
+    #users::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #users::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 3px;
+    }
+
+    #users::-webkit-scrollbar-thumb {
+      background-color: #94a3b8;
+      border-radius: 3px;
+    }
+
+    #users::-webkit-scrollbar-thumb:hover {
+      background-color: #64748b;
+    }
+
     /* Mobile optimizations */
     @media (max-width: 768px) {
       #messages {
@@ -132,6 +157,14 @@
       }
       
       #messages::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      #users {
+        scrollbar-width: thin;
+      }
+
+      #users::-webkit-scrollbar {
         width: 4px;
       }
     }
