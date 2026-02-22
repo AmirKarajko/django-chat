@@ -144,7 +144,8 @@ function renderMessages(list, autoScroll = true) {
 
 async function fetchPublicMessages() {
   try {
-    const res = await fetch('/messages/');
+    const url = window.chatUrls?.messages || '/messages/';
+    const res = await fetch(url);
     const data = await res.json();
     renderMessages(data.messages);
   } catch (err) {
@@ -155,7 +156,9 @@ async function fetchPublicMessages() {
 async function fetchPrivateMessages(recipientId) {
   if (!recipientId) return renderMessages([]);
   try {
-    const res = await fetch(`/private/${recipientId}/`);
+    const baseUrl = window.chatUrls?.privateMessages || '/private/';
+    const url = baseUrl.replace(/\/$/, '') + `/${recipientId}/`;
+    const res = await fetch(url);
     const data = await res.json();
     renderMessages(data.messages);
   } catch (err) {
@@ -165,7 +168,8 @@ async function fetchPrivateMessages(recipientId) {
 
 async function fetchOnlineUsers() {
   try {
-    const res = await fetch('/online/');
+    const url = window.chatUrls?.onlineUsers || '/online/';
+    const res = await fetch(url);
     const data = await res.json();
     renderUserList(data.users);
   } catch (err) {
@@ -231,7 +235,8 @@ async function sendMessage(e) {
     const form = new FormData();
     form.append('content', content);
     try {
-      const res = await fetch('/messages/send/', {
+      const url = window.chatUrls?.sendMessage || '/messages/send/';
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'X-CSRFToken': getCookie('csrftoken') },
         body: form
@@ -252,7 +257,8 @@ async function sendMessage(e) {
     form.append('content', content);
     form.append('recipient_id', currentRecipientId);
     try {
-      const res = await fetch('/private/send/', {
+      const url = window.chatUrls?.sendPrivate || '/private/send/';
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'X-CSRFToken': getCookie('csrftoken') },
         body: form

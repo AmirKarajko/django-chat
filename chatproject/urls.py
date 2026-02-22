@@ -6,13 +6,18 @@ from chat.views import custom_login, custom_404
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    
+    # Authentication URLs
     path('login/', custom_login, name='login'),
-    path('accounts/login/', RedirectView.as_view(url='/login/', permanent=False)),
-    path('register/', include('chat.urls')),
-    path('accounts/register/', RedirectView.as_view(url='/register/', permanent=False)),
     path('logout/', LogoutView.as_view(next_page='login'), name='logout'),
-    path('accounts/logout/', RedirectView.as_view(url='/logout/', permanent=False)),
+    
+    # Include chat app URLs (includes register, messages, private messages, users, etc.)
     path('', include('chat.urls')),
+    
+    # Redirect legacy Django auth URLs to our custom URLs
+    path('accounts/login/', RedirectView.as_view(url='/login/', permanent=True)),
+    path('accounts/logout/', RedirectView.as_view(url='/logout/', permanent=True)),
+    path('accounts/register/', RedirectView.as_view(url='/register/', permanent=True)),
 ]
 
 handler404 = custom_404

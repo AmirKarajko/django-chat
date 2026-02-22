@@ -170,5 +170,15 @@
     }
   </style>
 
-<script src="/static/chat/js/chat.js"></script>
+<script>
+  // Pass Django URL names to JavaScript
+  window.chatUrls = {
+    messages: '{% url "chat:messages" %}',
+    sendMessage: '{% url "chat:send_message" %}',
+    privateMessages: '{% url "chat:private_messages" 0 %}'.replace('/0/', '/'),  // Replace placeholder
+    sendPrivate: '{% url "chat:send_private" %}',
+    onlineUsers: '{% url "chat:online_users" %}'
+  };
+</script>
+<script src="{% static 'chat/js/chat.js' %}"></script>
 {% endblock %}
