@@ -171,7 +171,7 @@
     <!-- Navigation -->
     <nav class="bg-slate-900 text-white shadow-lg" id="navbar">
       <div class="max-w-6xl mx-auto px-4 py-3 md:py-4 flex justify-between items-center">
-        <a href="/" class="text-xl md:text-2xl font-bold text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
+        <a href="{% url 'chat:room' %}" class="text-xl md:text-2xl font-bold text-blue-400 hover:text-blue-300 transition flex items-center gap-2">
           <img src="{% static 'chat/favicon.svg' %}" alt="Chat" class="w-6 h-6 md:w-7 md:h-7">
           <span class="hidden sm:inline">Chat</span>
         </a>
